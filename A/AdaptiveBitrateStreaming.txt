@@ -1,0 +1,17 @@
+Technique adopted by most popular Video streaming protocols over HTTP(s) where Video quality adjusts dynamically in real time. 
+This is usually done based on user's current network bandwidth
+
+Within a CDN network, what makes ABR viable at scale
+- caching immutable media segments close to viewers, thereby absorbing origin load, and serving high-throughput byte streams with low latency.
+
+How ABR works?
+- Taking HLS (HTTP Live streaming) as an example, CDN would manage two different object types for serving video traffic: 
+   - playlists (manifests) 
+   - media segments. 
+   Media segments are immutable whereas Manifests are mutable ones
+-  It splits video and audio into short media segments delivered over standard HTTP/HTTPS and uses UTF-8 playlist files (.m3u8)
+- Because of this key difference, CDNs expose distinct caching controls for each.
+
+Delivery Modes supported by CDN
+- The client side player polls the Media Playlist repeatedly—roughly once per target segment duration
+- CDN holds the HTTP connection open until the origin publishes that exact segment/part, then fans the response out to all waiting viewers simultaneously.
