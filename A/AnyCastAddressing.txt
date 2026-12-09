@@ -1,1 +1,20 @@
+Anycast addressing:
 
+- Multiple hosts (usually in different cities) are configured with the same IPv4 (or IPv6) address.
+- From RFC 4291, Anycast addresses are allocated from the unicast address space, using any of the defined unicast address formats. Thus, anycast addresses are syntactically indistinguishable from unicast addresses.
+- One important thing to note - hosts sharing the IP cannot sit on the same Layer 2 broadcast domain, or you will get IP conflicts.
+
+
+Why we need Anycast in CDN?
+
+- Remember that packets sent to Anycast IPs are routed to the nearest interface based on routing metrics.
+- In the context of a CDN, Anycast typically routes incoming traffic to the nearest data center with the capacity to process the request efficiently.
+
+Impact of adding Anycast support in CDN
+
+- Proper implementation of Anycast requires that CDN providers maintain their own network, build direct relationships with their upstream carriers, and tunes their networking routes to ensure traffic doesn't "flap" between multiple locations
+
+
+References:
+https://www.cloudflare.com/learning/cdn/glossary/anycast-network/
+https://www.rfc-editor.org/info/rfc4291
