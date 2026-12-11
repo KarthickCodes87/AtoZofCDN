@@ -1,0 +1,11 @@
+Brotli is a type of lossless compression (gives back the exact original bytes without losing any data). 
+Brotli is supported by most web browsers, major web servers. 
+
+RFC 7932 states that Brotli is a type of Prefix Coding
+
+When compared with gzip, it usually produces smaller files, think of static assets like HTML, CSS, and JavaScript. 
+Due to this reason, it has been adopted by many CDN providers
+
+
+References:
+https://datatracker.ietf.org/doc/html/rfc7932
