@@ -1,11 +1,33 @@
-Brotli is a type of lossless compression (gives back the exact original bytes without losing any data). 
-Brotli is supported by most web browsers, major web servers. 
+Brotli is a type of lossless compression (gives back the exact original bytes without losing any data).  Brotli is supported by most web browsers, major web servers. When compared with gzip, it usually produces smaller files, think of static assets like HTML, CSS, and JavaScript.  Due to this reason, it has been adopted by many CDN providers
 
-RFC 7932 states that Brotli is a type of Prefix Coding
+Basic components overview:
 
-When compared with gzip, it usually produces smaller files, think of static assets like HTML, CSS, and JavaScript. 
-Due to this reason, it has been adopted by many CDN providers
+Encoder: 
+
+  Out of all the parts that make up a Brotli encoder, two are important - (Compressed) Meta-Blocks and 'Context maps'.
+
+Image of a Compressed data set:
+       ---------------------------------------------------------------
+      |   Header   |  Meta Block1  | Meta Block2 | ....
+      |---------------------------------------------------------------
+
+Of note here -
+   Final uncompressed data as concatenation of the uncompressed sequences from each meta block.
+   Header contains the size of the sliding window that was used during compression. 
+   Each meta block is compressed using a combination of the LZ77 algorithm(*) and Huffman coding.
+   Framing  Brotli encoding as - LZ77 stage Insert-and-copy instructions (deduplicating repeated sequences into literal runs + backward window/dictionary matches), followed by Canonical Huffman prefix codes (packing those instructions and literal bytes into minimal variable-length bitstrings) makes most of the Encoder logic easy to summarize
+
+In RFC 7932, section 12 specifically states two possible attacks - One against the Decompressor and one against the compressor.
+
+In case of the decompressor - provide (either valid or invalid) compressed data that can make the decompressor system's resource consumption (CPU, memory, or storage) to be disproportionately large compared to the size of the compressed data. It specifically states that implementations in systems (where memory or storage is constrained) should perform a sanity-check on two specific parameters -
+  - size of the "uncompressed meta-block"
+  - size of the sliding window
+
+In case of the compressor - say a web server implementing a Brotli compressor can be exploited for buffer overflow or cause disproportionately large resource consumption by providing uncompressible data. RFC also notes that  resource consumption of a compressor implementation for a particular input data depends mostly
+on the algorithm used to find backward matches and on the algorithm used to construct "context maps" and "prefix codes" and only to a lesser extent on the input data itself.
 
 
 References:
 https://datatracker.ietf.org/doc/html/rfc7932
+
+* Quick recap of LZ77 - encoding future segments of the source involves storing some information about the recent past output. The transmitted "codewords" consists of the buffer address and the length of the copied segment. With information contained in the codewords, the source data can readily be reconstructed at the decoding end of the process.
