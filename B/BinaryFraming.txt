@@ -1,0 +1,2 @@
+HTTP2 concept to replace plain-text formatting with a binary framing layer, 
+splitting messages into smaller binary frames for multiplexing and lower parsing overhead.
