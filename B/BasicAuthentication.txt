@@ -1,0 +1,16 @@
+- built-in HTTP authentication scheme using the format (Authorization: Basic <credentials>) 
+- transmits a Base64-encoded username:password pair over TLS.
+- replaced by authentication scheme (Authorization: Bearer <token>)
+
+Still used by 'specific workflows' at the CDN Edge - Origin side.
+- Header Stripping: To prevent credential leakage, CDN strips any client-supplied Authorization header on ingress, 
+validates the request, and attaches its own internal Basic Auth credentials before forwarding to the origin.
+
+Impact of Caching a Basic Auth content at CDN layer 
+- By default, many CDNs disable caching if an Authorization header is present, or they exclude it from the cache key. 
+- If a CDN caches a 200 OK response without varying on or validating credentials first, unauthenticated users could receive cached restricted content.
+
+CDN with TLS Enforcement
+- Because Basic Auth only Base64-encodes credentials (it does not encrypt them), CDNs strictly enforce HTTPS 
+(301/308 redirects or HSTS) before evaluating Basic Auth headers.
+
