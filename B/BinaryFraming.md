@@ -16,12 +16,29 @@ HTTP/2 replaced plain-text formatting with a binary framing layer. HTTP/2 keeps 
         <td>ASCII text with human-readable headers and delimiters (\r\n)</td>
         <td>Fixed-structure binary frames; every frame has a 9-octet header followed by payload bytes</td>
       </tr>
+      <tr>
+        <td>Message boundaries</td>
+        <td>Determined by scanning text delimiters, Content-Length headers, or Transfer-Encoding: chunked markers.</td>
+        <td>Explicitly given by the frame's Length field and flags (such as END_STREAM and END_HEADERS).</td>
+      </tr>
   </tbody>
 </table>
 
-Wire encoding	ASCII text with human-readable headers and delimiters (\r\n, blank lines, chunk sizes in hex).	Fixed-structure binary frames; every frame has a 9-octet header (3-byte length, 1-byte type, 1-byte flags, 4-byte stream ID) followed by payload bytes.
-
-
 This involves 
 - splitting messages into smaller binary frames for multiplexing and lower parsing overhead.
+
+- In essence, True multiplexing (sending multiple requests and responses concurrently and interleaving their pieces over a single TCP connection) becomes practical and deterministic because of binary framing.
+
+- Elimination of HTTP-layer head-of-line blocking: In HTTP/1.1 (with or without pipelining), a slow response or large payload early in the queue stalls subsequent responses on that connection. With binary frames, a large image or slow API response can yield the wire between frames so smaller, higher-priority assets (like CSS, JS, or small API payloads) make progress in parallel.
+
+- Multiplexing lets clients reuse a single persistent TCP/TLS connection across many concurrent requests, cutting TCP handshakes, TLS negotiations, and TCP slow-start penalties.
+
+- Note that, Multiplexing solves HTTP-level blocking above TCP, not packet loss at TCP.
+
+
+<B>Within a CDN environment:</B>
+- Binary framing enables HPACK header compression and long-lived multiplexed streams, which cuts header bytes and TLS/TCP handshakes—saving CPU on crypto and compression
+- Because HTTP/2 connections stay open longer to serve multiplexed streams, an edge PoP with many sporadic or mobile clients can hold more concurrent idle sockets in RAM/kernel tables—requiring tuning of idle timeouts and connection limits so memory COGS does not creep up
+
+
 </html>
