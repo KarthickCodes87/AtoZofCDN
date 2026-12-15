@@ -1,1 +1,48 @@
+Byte-range requests are  essential for video streaming , resuming interrupted downloads. Byte Range requests are possible in HTTP using Range Request Header. 
 
+Syntax:
+
+Range: <unit>=<range-start>-
+Range: <unit>=<range-start>-<range-end>
+Range: <unit>=<range-start>-<range-end>, …, <range-startN>-<range-endN>
+
+In the above syntax, <unit> can only be "bytes". <range-start> is an integer in the given unit indicating the start position of the request range. <range-end> indicates the end position of the requested range. 
+
+Example: 
+  Range: bytes=200-999, 2000-2499, 9500- 
+
+indicates that three separate ranges; 200-999 (800 bytes), 2000-2499 (500 bytes), and finally 9500- are asked for ( for the last one, 9500- omits an end position which indicates that all bytes from 9500 onward are part of the third range. This could be 500 bytes if the total  length is 10000 bytes)
+
+Note that: 
+- Range header is a CORS - safelisted request header (When containing only these headers, a request doesn't need to send a preflight request in the context of CORS.)
+- If the requested data has a content coding applied, each byte range represents the encoded sequence of bytes, not the bytes that would be obtained after decoding.
+- If the server sends back ranges, it uses the 206 Partial Content status code for the response. If the ranges are invalid, the server returns the 416 Range Not Satisfiable error.
+
+HTTP status codes we can expect for Byte-range requests:
+
+There are three relevant statuses, when working with range requests:
+
+- A successful range request get a 206 Partial Content status from the server.
+- range request that is out of bounds will result in a 416 Requested Range Not Satisfiable status, meaning that none of the range values overlap the extent of the resource. For example, the first-byte-pos of every range might be greater than the resource length.
+- If range requests are not supported, an 200 OK status is sent back and the entire response body is transmitted.
+
+Testing and debugging Range requests using curl:
+
+One easy and straightforward way to check if a server supports Range requests is to use "HEAD" request - curl -v --http1.1 -I https://test.example.com/z.jpg. Note that "Accept-Ranges" response header is used by the server to advertise its support for range requests, allowing clients to request part or several parts of a resource. 
+
+- Before requesting chunks, send a HEAD request (-I) to verify if the server advertises Accept-Ranges: bytes and to check the total Content-Length.
+         curl -I https://example.com
+- curl -i -r 0-499 https://example.com --> will fetch  the first 500 bytes (headers + body)
+- curl -i -r -100 https://example.com --> Fetch the last 100 bytes (suffix range)
+- curl -s -D - -o /dev/null -r 99999999999- https://example.com --> offset far beyond the file's Content-Length to verify proper error handling:
+- curl -C - -O https://example.com --> note that when a partial file is present on disk, -C - tells curl to inspect the local file size and automatically send the appropriate Range: bytes=<offset>- header
+
+In case of CDN like Akamai, Partial object caching is one technique which uses Byte-range requests. 
+
+* Small Objects (< 10 MB): Akamai generally does not use partial object caching. If a client requests Range: bytes=0-1023 on cache miss, Akamai requests the entire file (200 OK) from the origin, caches the complete object, and serves the 206 slice to the client.
+* Large Objects (> 10 MB) / Partial Object Caching: 2 MB Fragmentation: Akamai breaks the object into 2 MB chunks on the edge. Read-Ahead Prefetching: While serving fragment N, Akamai proactively prefetches fragment N+1 from the origin to prevent playback stalls. Targeted Origin Pulls: If a client seeks to the middle of a video, Akamai requests only the specific byte ranges needed from the origin rather than pulling the whole file.
+
+
+References:
+https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range
+https://techdocs.akamai.com/download-delivery/docs/content-charac-dd
